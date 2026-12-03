@@ -36,3 +36,7 @@ venv
 .vscode/*
 !.vscode/extensions.json
 !.vscode/launch.json
+
+# Agent / Claude Code local config
+.agents/
+.claude/
