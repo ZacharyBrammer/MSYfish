@@ -171,7 +171,7 @@ def analyze():
                                 data,
                                 columns=[
                                     f"{t("plot_labels", variable)} {t("plot_labels", "number")} (#)",
-                                    f"{t("plot_labels", variable)} {t("plot_labels", "biomass")} (MT)"
+                                    f"{t("plot_labels", variable)} {t("plot_labels", "biomass")} ({t("plot_labels", "mt_unit")})"
                                 ]
                             )
                             selected_data = pd.concat(
@@ -225,7 +225,7 @@ def analyze():
                                     f"{t("plot_labels", "stock")} {i + 1} {var_name} (#)"
                                 )
                                 columns.append(
-                                    f"{t("plot_labels", "stock")} {i + 1} {var_name} (MT)"
+                                    f"{t("plot_labels", "stock")} {i + 1} {var_name} ({t("plot_labels", "mt_unit")})"
                                 )
                             data = data.reshape(time, stocks * vars)
                             data = pd.DataFrame(

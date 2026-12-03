@@ -2,7 +2,7 @@ name: msyfish
 channels:
   - conda-forge
 dependencies:
-  - streamlit
+  - streamlit=1.67.0
   - netcdf4=1.7.2
   - hdf5=1.14.3
   - pandas

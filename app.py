@@ -119,6 +119,33 @@ with st.sidebar:
         t("sidebar", "manual_link", link=f"{st.context.url}?page=manual&lang={st.session_state.language}")
     )
 
+# Streamlit has no option to translate st.file_uploader's built-in text, so for
+# non-English languages hide it with CSS and draw the translated text instead.
+# Applies to every file uploader on the site. Selectors match Streamlit 1.67's
+# markup (pinned in environment.yml) - recheck them when upgrading Streamlit.
+if st.session_state.language != "en":
+    uploader = '[data-testid="stFileUploaderDropzone"]'
+    st.html(f"""<style>
+        /* "Upload" button: hide the label text but keep the icon */
+        {uploader} button [data-testid="stMarkdownContainer"] p {{ display: none; }}
+        {uploader} button [data-testid="stMarkdownContainer"]::after {{
+            content: "{t("uploader", "button")}";
+        }}
+        /* "200MB per file - XLS, ..." line under the button */
+        {uploader} [data-testid="stFileUploaderDropzoneInstructions"] span {{ font-size: 0; }}
+        {uploader} [data-testid="stFileUploaderDropzoneInstructions"] span::after {{
+            content: "{t("uploader", "limit")}";
+            font-size: 0.875rem;
+        }}
+        /* Overlay shown while a file is dragged over the uploader. Direct-child
+           selectors only, so the uploaded-file chips (also a plain div) are untouched */
+        {uploader} > div:not([data-testid]) > span {{ font-size: 0; }}
+        {uploader} > div:not([data-testid]) > span::after {{
+            content: "{t("uploader", "drag_drop")}";
+            font-size: 1rem;
+        }}
+    </style>""")
+
 match st.session_state.mode:
     case "simulate":
         simulate()

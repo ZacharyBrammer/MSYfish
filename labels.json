@@ -10,7 +10,7 @@
         },
         "init_sim": {
             "en": "Initialize Simulation",
-            "es": "Inicializar simulación"
+            "es": "Iniciar simulación"
         },
         "max_cal_rate": {
             "en": "Maximum Calculated Fishing Rate: {rate}",
@@ -104,15 +104,15 @@
         },
         "climatic_chance": {
             "en": "% Chance of Climatic Event",
-            "es": "% de probabilidad de evento climático"
+            "es": "% de la probabilidad de evento climático"
         },
         "climatic_killed": {
             "en": "% Population Lost In Event",
-            "es": "% de población perdida en el evento"
+            "es": "% de la población perdida en el evento"
         },
         "production_enable": {
             "en": "Production Scaling",
-            "es": "Escalado de la producción"
+            "es": "Escalamiento de la producción"
         },
         "production_scaling": {
             "en": "Percentage of production to offset by",
@@ -128,7 +128,7 @@
         },
         "run": {
             "en": "Run Simulations",
-            "es": "Ejecutar Simulacion"
+            "es": "Ejecutar simulación"
         }
     },
     "analyze_settings": {
@@ -311,7 +311,7 @@
             },
             "units": {
                 "en": "MT",
-                "es": "MT"
+                "es": "TM"
             }
         },
         "stock_recruit": {
@@ -339,7 +339,7 @@
             },
             "units": {
                 "en": "MT",
-                "es": "MT"
+                "es": "TM"
             }
         },
         "biomass_bins": {
@@ -353,7 +353,7 @@
             },
             "units": {
                 "en": "MT",
-                "es": "MT"
+                "es": "TM"
             }
         },
         "newgrowth": {
@@ -367,7 +367,7 @@
             },
             "units": {
                 "en": "MT",
-                "es": "MT"
+                "es": "TM"
             }
         },
         "reprod_out": {
@@ -395,7 +395,7 @@
             },
             "units": {
                 "en": "MT",
-                "es": "MT"
+                "es": "TM"
             }
         },
         "reproduction": {
@@ -409,7 +409,7 @@
             },
             "units": {
                 "en": "MT and #",
-                "es": "MT y número"
+                "es": "TM y número"
             }
         },
         "reprod_bins": {
@@ -437,7 +437,7 @@
             },
             "units": {
                 "en": "MT and #",
-                "es": "MT y número"
+                "es": "TM y número"
             }
         },
         "catch_bins": {
@@ -521,7 +521,7 @@
             },
             "units": {
                 "en": "MT and #",
-                "es": "MT y número"
+                "es": "TM y número"
             }
         },
         "mort_bins": {
@@ -584,7 +584,7 @@
         },
         "biomass_y": {
             "en": "Biomass (MT)",
-            "es": "Biomasa (MT)"
+            "es": "Biomasa (TM)"
         },
         "popsize_y": {
             "en": "Population Size",
@@ -592,7 +592,7 @@
         },
         "catch_avg_kg": {
             "en": "Average Catch (MT)",
-            "es": "Captura promedio (MT)"
+            "es": "Captura promedio (TM)"
         },
         "catch_avg_ct": {
             "en": "Average Catch (#)",
@@ -600,7 +600,11 @@
         },
         "catch_kg_y": {
             "en": "Catch (MT)",
-            "es": "Captura (MT)"
+            "es": "Captura (TM)"
+        },
+        "mt_unit": {
+            "en": "MT",
+            "es": "TM"
         },
         "stock": {
             "en": "stock",
@@ -684,7 +688,7 @@
         },
         "species_names": {
             "en": "Species Names",
-            "es": "Nombres de especies"
+            "es": "Nombre de la especie"
         },
         "sim_mode": {
             "en": "Mode",
@@ -708,7 +712,7 @@
         },
         "session_link": {
             "en": "Bookmark Link to View Simulations Later:  \n[Link to Session]({link})",
-            "es": "Guardar enlace para ver simulaciones más tarde:  \n[Enlace a la sesión]({link})"
+            "es": "Guarde el enlace para ver simulaciones más tarde:  \n[Enlace a la sesión]({link})"
         },
         "manual_link": {
             "en": "[📖 User Manual]({link})",
@@ -718,11 +722,11 @@
     "init_status": {
         "initializing": {
             "en": "Initializing Model",
-            "es": "Inicializando modelo"
+            "es": "Iniciando modelo"
         },
         "initialized": {
             "en": "Model Initialized",
-            "es": "Modelo inicializado"
+            "es": "Modelo iniciado"
         },
         "estimating_recruitment": {
             "en": "Estimating Recruitment Rate",
@@ -745,6 +749,20 @@
         "full_readme": {
             "en": "Developer documentation is in the [full README on GitHub]({link}).",
             "es": "La documentación para desarrolladores está en el [README completo en GitHub]({link})."
+        }
+    },
+    "uploader": {
+        "button": {
+            "en": "Upload",
+            "es": "Cargar"
+        },
+        "limit": {
+            "en": "200MB per file",
+            "es": "200 MB por archivo"
+        },
+        "drag_drop": {
+            "en": "Drag and drop a file here",
+            "es": "Arrastre y suelte un archivo aquí"
         }
     }
 }
