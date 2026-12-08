@@ -40,3 +40,6 @@ venv
 # Agent / Claude Code local config
 .agents/
 .claude/
+
+# Analysis and testing scripts/data, not needed by the app
+max_fish_estimate/

@@ -405,9 +405,7 @@ def compute_pop_msy(
             slap = True
             break
 
-        # update mass and age data for new recruits - make user input, default .5
-        recruitVar = 0.5
-
+        # update mass and age data for new recruits
         if connectivity:
             reproductionMatrix = np.zeros([nstocks, nstocks])
             numrecStock = np.zeros([nstocks, 1])

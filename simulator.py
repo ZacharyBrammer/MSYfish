@@ -67,11 +67,11 @@ class Simulator:
         self.maxage = maxage
 
         # set reproduction scaling (from earlier sensitivity experiments (see Fig 2)
-        reprodmax = -1. * (np.log10(self.maxage / self.growthCoef[0])) - 0.25
+        reprodmax = -1. * (np.log10(self.maxage / self.growthCoef[0])) - 0.25 # TODO: mess around with the -0.25 coeffecient (remove, decreaes, increase), maybe change to like 0.75
         reprodmin = -1. * (np.log10(self.maxage / self.growthCoef[0])) - 4.75
 
         # number of steps for evaluating recruitment rate
-        rstep = 48
+        rstep = 48 # TODO: also play around with this, change to match reprodmax change
 
         # set recruitment values in log space
         reprodstep = np.logspace(reprodmin, reprodmax, rstep)
@@ -85,7 +85,7 @@ class Simulator:
 
         # set background resource value to scale as winf to constrain run time
         if bgResource is None:
-            bgResource = np.floor(1e5 * winf ** 1.2)
+            bgResource = np.floor(1e5 * winf ** 1.2) # TODO: try lowering this back down to like 800, see if big species start working right
 
         self.bgResource = bgResource
 
@@ -94,51 +94,73 @@ class Simulator:
             os.makedirs(outdir + species)
 
         # set up recruitment estimation variables
-        rslap = True
         recruitmentIndex = 0
         fishingRate = np.zeros([1])
 
         # initilize model by calculating recruitment rate and max fishing rate
         with st.status(self.t("init_status", "initializing"), expanded=True) as status:
-            with st.status(self.t("init_status", "estimating_recruitment")) as recruitStatus:
-                while rslap:
-                    if recruitmentIndex < rstep:
-                        reprodper = reprodstep[recruitmentIndex]
-                        rslap = compute_pop_msy(outdir=outdir, fishingRates=fishingRate, nstocks=1, species=species, asympLen=asympLen, growthCoef=growthCoef, lenWtCoef=lenWtCoef, lenWtPower=lenWtPower, maxage=maxage, minsize=minsize, reprodper=reprodper, backgroundRes=bgResource,
-                                                msave=False, iteration=0, btarget=1, rptest=True, environ=False, recruitVar=0.0, conn_matrix=np.array(None), rotation=0, nyr=0, sizes=False, minCatch=0, maxCatch=None, temperature=np.array(None), massChance=None, massMort=None, nfished=0)
-                        minrec = 1. * reprodper
-                        recruitmentIndex += 1
-                    else:
-                        minrec = 1. * reprodstep[rstep-1]
-                        rslap = False
+            # If no fishing rate above 0% is sustainable, the recruitment rate was too low.
+            # Redo the recruitment search, continuing from the next step up, until a nonzero
+            # max fishing rate is found or the recruitment steps run out.
+            maxfish = 0.0
+            while maxfish == 0.0 and recruitmentIndex < rstep:
+                with st.status(self.t("init_status", "estimating_recruitment")) as recruitStatus:
+                    rslap = True
+                    while rslap:
+                        if recruitmentIndex < rstep:
+                            reprodper = reprodstep[recruitmentIndex]
+                            rslap = compute_pop_msy(outdir=outdir, fishingRates=fishingRate, nstocks=1, species=species, asympLen=asympLen, growthCoef=growthCoef, lenWtCoef=lenWtCoef, lenWtPower=lenWtPower, maxage=maxage, minsize=minsize, reprodper=reprodper, backgroundRes=bgResource,
+                                                    msave=False, iteration=0, btarget=1, rptest=True, environ=False, recruitVar=0.0, conn_matrix=np.array(None), rotation=0, nyr=0, sizes=False, minCatch=0, maxCatch=None, temperature=np.array(None), massChance=None, massMort=None, nfished=0)
+                            minrec = 1. * reprodper
+                            recruitmentIndex += 1
+                        else:
+                            minrec = 1. * reprodstep[rstep-1]
+                            rslap = False
+
+                    recruitStatus.update(
+                        label=self.t("init_status", "recruitment_done"),
+                        state="complete"
+                    )
+
+                with st.status(self.t("init_status", "estimating_max_fish")) as fishStatus:
+                    # returns True if the population survives at the given fishing rate (whole percent)
+                    def survives(fishPct: int) -> bool:
+                        return not compute_pop_msy(outdir=outdir, fishingRates=np.zeros([1]) + fishPct / 100, nstocks=1, species=species, asympLen=asympLen, growthCoef=growthCoef, lenWtCoef=lenWtCoef, lenWtPower=lenWtPower, maxage=maxage, minsize=minsize, reprodper=minrec, backgroundRes=bgResource,
+                                                   msave=False, iteration=0, btarget=1, rptest=True, environ=False, recruitVar=0.5, conn_matrix=np.array(None), rotation=0, nyr=0, sizes=False, minCatch=0, maxCatch=None, temperature=np.array(None), massChance=None, massMort=None, nfished=1)
+
+                    # estimate maximum fishing rate to the nearest 1%
+                    # Runs at low fishing rates are by far the slowest (the population grows very large),
+                    # so instead of stepping up 1% at a time from 0%, start at 8% and double until the
+                    # population collapses, then bisect between the highest surviving and lowest collapsing rate.
+                    # 0% is never tested: if nothing above 0% survives the max is 0 and the recruitment search
+                    # is redone anyway.
+                    highSurvive = 0
+                    lowCollapse = None
+                    fishPct = 8
+                    while lowCollapse is None and highSurvive < 100:
+                        if survives(fishPct):
+                            highSurvive = fishPct
+                            fishPct = min(fishPct * 2, 100)
+                        else:
+                            lowCollapse = fishPct
+
+                    if lowCollapse is not None:
+                        while lowCollapse - highSurvive > 1:
+                            fishPct = (highSurvive + lowCollapse) // 2
+                            if survives(fishPct):
+                                highSurvive = fishPct
+                            else:
+                                lowCollapse = fishPct
+
+                    maxfish = highSurvive / 100
+
+                    fishStatus.update(
+                        label=self.t("init_status", "max_fish_done"),
+                        state="complete"
+                    )
 
             self.minrec = minrec
-            recruitStatus.update(
-                label=self.t("init_status", "recruitment_done"),
-                state="complete"
-            )
-
-            with st.status(self.t("init_status", "estimating_max_fish")) as fishStatus:
-                # initialize maximum fishing rate
-                maxfish = 0.0
-
-                # estimate maximum fishing rate
-                fslap = True
-                while fslap:
-                    fishingRate = np.zeros([1]) + maxfish
-                    fslap = not compute_pop_msy(outdir=outdir, fishingRates=fishingRate, nstocks=1, species=species, asympLen=asympLen, growthCoef=growthCoef, lenWtCoef=lenWtCoef, lenWtPower=lenWtPower, maxage=maxage, minsize=minsize, reprodper=minrec, backgroundRes=bgResource,
-                                                msave=False, iteration=0, btarget=1, rptest=True, environ=False, recruitVar=0.5, conn_matrix=np.array(None), rotation=0, nyr=0, sizes=False, minCatch=0, maxCatch=None, temperature=np.array(None), massChance=None, massMort=None, nfished=1)
-
-                    # increment max fishing rate if still viable
-                    if fslap:
-                        maxfish += 0.01
-
-                self.maxfish = maxfish
-
-                fishStatus.update(
-                    label=self.t("init_status", "max_fish_done"),
-                    state="complete"
-                )
+            self.maxfish = maxfish
 
             status.update(
                 label=self.t("init_status", "initialized"),

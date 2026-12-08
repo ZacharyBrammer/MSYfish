@@ -1,0 +1,6 @@
+config,runs,zero_pct,first_pass_zero_pct,median_maxfish_pct,mean_maxfish_pct,retried_pct,median_model_runs,median_minutes,p90_minutes,median_minrec_idx,mean_recruit_min,mean_fish_min
+original,120,26.7,26.7,2.0,3.63,0.0,43.0,0.3,6.57,37.0,0.49,2.34
+override,120,4.2,4.2,5.5,7.16,0.0,42.0,0.18,3.04,37.0,0.55,0.58
+override+retry,120,0.0,12.5,6.0,7.65,12.5,42.0,0.22,2.38,37.0,0.48,0.62
+fixed,120,1.7,1.7,14.0,13.65,0.0,45.0,0.81,7.53,37.0,0.65,1.77
+fixed+retry,120,0.0,1.7,13.0,12.91,1.7,44.0,0.66,7.13,37.0,0.53,1.35

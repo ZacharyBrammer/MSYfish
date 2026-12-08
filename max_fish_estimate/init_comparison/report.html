@@ -1,0 +1,167 @@
+<title>Max fishing rate results</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a results write-up for a PI meeting
+   IDEA a lab report: finding first, figures with captions, tables, open questions
+   PICTURE the before/after headline figures (0% results and median max rate)
+   COLOUR white ground, near-black ink, orange #f47230 for the new code, grey for the original (matches the plots)
+   TYPE Space Grotesk + Inter
+   LAYOUT title and key figures across the top, then sections of text beside or above figures; stacks on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121214);--ink:light-dark(#141418,#ececf0);--muted:light-dark(#5b5b66,#a3a3ad);--rule:light-dark(#e3e3e8,#2c2c33);--acc:#f47230;--soft:light-dark(#fff3ec,#2a1a12);--plot:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0 0 .5em}
+h1{font-size:clamp(32px,4.6vw,48px);max-width:20ch}
+h2{font-size:26px;margin-top:.4em;padding-top:28px;border-top:1px solid var(--rule)}
+h3{font-size:18px;margin-top:1.4em}
+p,li{max-width:72ch}
+.lede{font-size:18px;color:var(--ink);max-width:66ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:12px;margin:24px 0 8px}
+.kpi{background:var(--soft);border-radius:10px;padding:16px 18px}
+.kpi b{display:block;font:700 clamp(26px,3.4vw,36px)/1.1 "Space Grotesk",sans-serif;white-space:nowrap}
+.kpi b s{color:var(--muted);text-decoration:none;font-weight:500;font-size:.7em}
+.kpi span{color:var(--muted);font-size:14px}
+figure{margin:20px 0 28px}
+figure img{display:block;width:100%;height:auto;background:var(--plot);border:1px solid var(--rule);border-radius:8px;padding:8px}
+figcaption{color:var(--muted);font-size:14px;margin-top:8px;max-width:80ch}
+.two{display:grid;gap:24px}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;width:100%;margin:12px 0 20px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-weight:600;color:var(--muted)}
+tr.hi td{background:var(--soft);font-weight:600}
+code{font-size:.92em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.q li{margin-bottom:10px}
+details{margin:16px 0}
+summary{cursor:pointer;font-weight:600}
+.note{color:var(--muted);font-size:14px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+
+<div class="band"><div class="wrap">
+<h1>Fixing the 0% max fishing rate</h1>
+<p class="lede">The 0% results came from <code>recruitVar = 0.5</code> being hard-coded in <code>msy_stocks_rev14_connect.py</code>, so the recruitment search ran with variability on when it should be 0. With that removed, a retry when the max comes back 0%, and a faster fishing-rate search, 0% results are gone (apart from orange roughy) and initialization is faster than before.</p>
+<div class="kpis">
+<div class="kpi"><b>0 <s>/ 32 of 120</s></b><span>0% results, main comparison (new / original)</span></div>
+<div class="kpi"><b>13% <s>vs 2%</s></b><span>Median max fishing rate found</span></div>
+<div class="kpi"><b>1.9 min <s>vs 2.8</s></b><span>Mean initialization time</span></div>
+<div class="kpi"><b>96% <s>vs 81%</s></b><span>Unfished 300-year sims that survive</span></div>
+</div>
+<p class="note">Main comparison: 12 species × 10 initializations per configuration. Wider check: 45 more species × 3 each. Nothing is committed yet; changes are on branch <code>claude/simulations-zero-fishing-rate-a01fea</code>.</p>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+<h2>What changed in the code</h2>
+<ul>
+<li><b>recruitVar override removed</b> (<code>msy_stocks_rev14_connect.py</code>). It was in the original file and reset recruitVar to 0.5 on every call. The recruitment search now runs at 0; the max fishing search and normal simulations use 0.5.</li>
+<li><b>Retry</b> (<code>simulator.py</code>). If the max fishing rate comes back 0%, the recruitment search continues from the next step up and the fishing search reruns.</li>
+<li><b>Off-by-one fixed.</b> The old loop reported the first rate that collapsed; it now reports the last rate that survived.</li>
+<li><b>Faster fishing-rate search.</b> Start at 8%, double until the population collapses, then bisect down to 1%. 0% itself is never tested.</li>
+<li><b>Blank species row removed.</b> <i>Megastraea turbanica</i> had no parameters in <code>fish_growth_data2_COJ.xlsx</code>; values to be added later.</li>
+</ul>
+
+<h2>The fix removes the 0% results</h2>
+<p>The configurations below mix and match three changes:</p>
+<ul>
+<li><b>Fix</b>: the <code>recruitVar = 0.5</code> override is removed, so the recruitment search runs with recruitment variability at 0. Without the fix, the recruitment search runs at 0.5 like the original code.</li>
+<li><b>Retry</b>: if the max fishing rate comes back 0%, go back and continue the recruitment search from the next step up.</li>
+<li><b>New search</b>: the faster fishing-rate search (start at 8%, double, then bisect). "Original code" uses the old search, which steps up from 0% in 1% increments.</li>
+</ul>
+<p>All configurations report the last fishing rate that survived (the off-by-one fix).</p>
+<div class="scroll"><table>
+<thead><tr><th>Configuration</th><th>0% results</th><th>Median max</th><th>≤3%</th><th>Mean time</th><th>Median time</th><th>Slowest</th></tr></thead>
+<tbody>
+<tr><td>Original code</td><td>32/120 (27%)</td><td>2%</td><td>64%</td><td>170 s</td><td>18 s</td><td>2,799 s</td></tr>
+<tr><td>New search only</td><td>5</td><td>6%</td><td>32%</td><td>68 s</td><td>11 s</td><td>836 s</td></tr>
+<tr><td>New search + retry</td><td>0</td><td>6%</td><td>26%</td><td>66 s</td><td>13 s</td><td>663 s</td></tr>
+<tr><td>New search + fix</td><td>2</td><td>14%</td><td>11%</td><td>145 s</td><td>48 s</td><td>728 s</td></tr>
+<tr class="hi"><td>New search + fix + retry (new code)</td><td>0</td><td>13%</td><td>5%</td><td>113 s</td><td>39 s</td><td>710 s</td></tr>
+</tbody></table></div>
+<p class="note">≤3% is only an aggregate signal of marginal recruitment rates; a 3% result can still be a stable population.</p>
+<figure><img src="plots/8_maxfish_distribution.png" alt="Distribution of max fishing rates per configuration"><figcaption>Where the max fishing rates fall. With the override, results pile up at 0–3%; with the fix they spread out around 13%.</figcaption></figure>
+<div class="two">
+<figure><img src="plots/1_zero_rate_overall.png" alt="Share of 0% results by configuration"><figcaption>Share of initializations with a 0% max rate.</figcaption></figure>
+<figure><img src="plots/2_zero_rate_by_species.png" alt="0% results by species"><figcaption>0% results by species.</figcaption></figure>
+</div>
+<figure><img src="plots/3_maxfish_by_species.png" alt="Max fishing rate by species"><figcaption>Max fishing rate by species and configuration.</figcaption></figure>
+
+<h2>Why: the fix picks a slightly higher recruitment rate</h2>
+<p>With variability at 0, the recruitment search no longer accepts rates that only survived by luck. The fix picks one step higher (×1.25) in about 60% of runs, compared with 11–18% without it. That one step matters a lot: at the same step the median max is about 5–6%; one step up it is about 16–17%. Retries were needed in 15/120 runs with the override, and only 2/120 with the fix.</p>
+<div class="two">
+<figure><img src="plots/10_recruitment_shift.png" alt="Shift in chosen recruitment step"><figcaption>How far the chosen recruitment step moves relative to the original.</figcaption></figure>
+<figure><img src="plots/9_recruitment_by_species.png" alt="Recruitment step by species"><figcaption>Chosen recruitment step by species.</figcaption></figure>
+</div>
+
+<h2>The new code is faster, not slower</h2>
+<p>Before running the full comparison, I did a small pilot test of the fix + retry using the old fishing-rate search. It was much slower: a median of about 5 minutes per initialization vs about 24 seconds for the original code, more than 10× longer. There were two reasons. With variability at 0, the recruitment search lands on a higher recruitment rate, so populations are bigger and each model run takes longer. Higher recruitment also means higher max fishing rates. The old search starts at 0% and goes up 1% at a time, so it has to run many more of those slower runs before it reaches a collapse. That was too slow to use, so I tried other ways to search for the max fishing rate (below) and switched to the fastest one. The new search tests far fewer rates, which more than makes up for the slower individual runs. Overall mean time drops from 2.8 to 1.9 min in the main comparison, and from at least 4.1 to 1.8 min in the wider check.</p>
+<div class="two">
+<figure><img src="plots/5_time_by_phase.png" alt="Time by phase"><figcaption>Time spent in the recruitment search vs the fishing-rate search.</figcaption></figure>
+<figure><img src="plots/4_cost.png" alt="Initialization cost"><figcaption>Initialization time per configuration.</figcaption></figure>
+</div>
+<h3>Search strategies compared (Monte Carlo)</h3>
+<div class="scroll"><table>
+<thead><tr><th>Strategy</th><th>Mean time</th></tr></thead>
+<tbody>
+<tr><td>Linear 0% up in 1% steps (original)</td><td>393 s</td></tr>
+<tr><td>Linear from 1%</td><td>320 s</td></tr>
+<tr><td>Double from 1%, then bisect</td><td>210 s</td></tr>
+<tr><td>Double from 4%, then bisect</td><td>69 s</td></tr>
+<tr><td>5% steps, then 1% steps</td><td>55 s</td></tr>
+<tr><td>Bisect 0–100%</td><td>35 s</td></tr>
+<tr><td>Bisect 0–64%</td><td>31 s</td></tr>
+<tr class="hi"><td>Double from 8%, then bisect (chosen)</td><td>31 s (12.6× faster)</td></tr>
+</tbody></table></div>
+<p>Trade-off: the linear search stops at the first collapse, so it is conservative. Bisection lands near the 50% survival point, so the estimate is about 1.8 percentage points higher on average.</p>
+<div class="two">
+<figure><img src="plots/7_search_strategies.png" alt="Search strategy comparison"><figcaption>Time and estimate bias for each search strategy.</figcaption></figure>
+<figure><img src="plots/6_survey_survival_and_cost.png" alt="Survival and cost by fishing rate"><figcaption>Survival probability and run cost across fishing rates (the survey the Monte Carlo is built on).</figcaption></figure>
+</div>
+
+<h2>Sustainability check: normal simulations</h2>
+<p>Each initialization was rerun as a normal 300-year simulation (environmental noise on, recruitVar 0.5, 3 per initialization), unfished and at the reported max rate.</p>
+<div class="scroll"><table>
+<thead><tr><th>Configuration</th><th>Survive unfished</th><th>Survive at reported max</th><th>Median max</th></tr></thead>
+<tbody>
+<tr><td>Original code</td><td>81%</td><td>67%</td><td>4%</td></tr>
+<tr><td>New search only</td><td>–</td><td>47%</td><td>6%</td></tr>
+<tr class="hi"><td>New code</td><td>96%</td><td>51%</td><td>13%</td></tr>
+</tbody></table></div>
+<p>The fix makes the chosen recruitment rate much more stable unfished (<i>Panulirus</i> went from 40% to 77%). The drop in survival at the reported max comes from the search, not the fix: the new search reports roughly the 50% survival point, while the old one stopped at the first collapse. At-max numbers only include runs with a max above 0%.</p>
+<figure><img src="plots/11_sustainability.png" alt="Sustainability summary"><figcaption>Survival in normal simulations, unfished and at the reported max.</figcaption></figure>
+<figure><img src="plots/12_unfished_survival_by_species.png" alt="Unfished survival by species"><figcaption>Unfished survival by species.</figcaption></figure>
+
+<h2>Wider check: 45 more species</h2>
+<p>All remaining species with an asymptotic weight up to about 8 kg, 3 initializations each, 40-minute cap per initialization. Together with the main comparison, that covers 57 of the 85 species.</p>
+<div class="scroll"><table>
+<thead><tr><th>Configuration</th><th>0% results</th><th>≤3%</th><th>Median max</th><th>Mean time</th><th>Median time</th><th>Hit 40 min cap</th></tr></thead>
+<tbody>
+<tr><td>Original code</td><td>35%</td><td>64%</td><td>2%</td><td>≥4.1 min</td><td>0.34 min</td><td>5</td></tr>
+<tr class="hi"><td>New code</td><td>2% (orange roughy only)</td><td>15%</td><td>11%</td><td>1.8 min</td><td>0.44 min</td><td>0</td></tr>
+</tbody></table></div>
+<p class="note">Original-code timeouts: <i>Scomberomorus maculatus</i> ×3, <i>Engraulis ringens</i>, <i>Rhomboplites aurorubens</i>. The new code needed 5 retries.</p>
+<figure><img src="plots/13_wide_maxfish_distribution.png" alt="Wide check distribution"><figcaption>Where the max rates fall across the 45 extra species.</figcaption></figure>
+<div class="two">
+<figure><img src="plots/14_wide_by_species.png" alt="Wide check by species"><figcaption>Median max rate per species, original (ring) vs new (dot).</figcaption></figure>
+<figure><img src="plots/15_wide_time.png" alt="Wide check time"><figcaption>Initialization time; timed-out runs counted as 40 min, so the original mean is a lower bound.</figcaption></figure>
+</div>
+<p><b>App test:</b> the real Streamlit app initialized <i>Megastraea undosa</i> to 15%, ran a simulation and rendered all 4 plots.</p>
+
+<h2>Things still to figure out</h2>
+<ol class="q">
+<li><b>How careful the max fishing rate should be.</b> The new search ends up close to the rate where the population survives about half the time, while the old one stopped at the first rate that collapsed. If we want a bit of a safety margin, we could take a point or two off the result, make a rate survive twice before accepting it, or finish the search with 1% steps.</li>
+<li><b>Orange roughy still gets 0%.</b> <i>Hoplostethus atlanticus</i> (max age 149, K 0.0595) gets to the highest recruitment rate the search can try and still gets 0%, under both the old and new code. <i>Sebastes aleutianus</i> also reaches the highest rate but does survive. The range might just be too low for really long-lived species. We could let the search keep going past the top when it runs out, raise the top of the range, or shorten the test run (currently 5 × max age years).</li>
+<li><b>The largest species haven't been tested yet.</b> The model's background resource grows with asymptotic weight, so bigger species have much bigger populations and run too slowly to include in this round. The 28 species above about 8.9 kg were skipped: <i>Rexea solandri</i>, <i>Pomatomus saltatrix</i>, <i>Sebastolobus alascanus</i>, <i>Gadus macrocephalus</i>, <i>Sciaenops ocellatus</i>, <i>Epinephelus morio</i>, <i>Urophycis tenuis</i>, <i>Lutjanus campechanus</i>, <i>Gadus morhua</i>, <i>Sebastes borealis</i>, <i>Pollachius virens</i>, <i>Genypterus blacodes</i>, <i>Katsuwonus pelamis</i>, <i>Merluccius capensis</i>, <i>Thunnus alalunga</i>, <i>Reinhardtius hippoglossoides</i>, <i>Dissostichus eleginoides</i>, <i>Hyporthodus niveatus</i>, <i>Kajikia audax</i>, <i>Thunnus albacares</i>, <i>Makaira nigricans</i>, <i>Thunnus obesus</i>, <i>Xiphias gladius</i>, <i>Istiompax indica</i>, <i>Thunnus orientalis</i>, <i>Hippoglossus hippoglossus</i>, <i>Thunnus maccoyii</i> and <i>Thunnus thynnus</i>.</li>
+<li><b>What the app calls this number.</b> Since the max fishing rate is closer to the edge than a safe rate, it might be worth saying so in the app.</li>
+</ol>
+
+<details><summary>Data files and scripts</summary>
+<p>All in <code>max_fish_estimate/init_comparison/</code> on the branch: <code>data/</code> (init_comparison.csv, init_comparison_summary.csv, fishing_rate_survey.csv, sustainability.csv, sustainability_new_search_only.csv, wide_comparison.csv, wide_summary.csv), <code>plots/</code> (15 PNGs) and <code>scripts/</code> (bench, survey, Monte Carlo, sustainability and plot scripts).</p>
+</details>
+</div></div>
